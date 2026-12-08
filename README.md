@@ -221,8 +221,3 @@ When `POST /api/v1/parcels` saves a parcel, it emits `parcel-booked` on a shared
 If 3 Express instances run behind a load balancer:
 1. **`node-cache` becomes inconsistent**: Each instance maintains its own isolated in-memory cache. When an agent hits Instance A to toggle a hub (`PATCH /api/v1/hubs/:id`), only Instance A's `hubs:all` cache is invalidated; Instances B and C continue serving stale hub data until their 60s TTL expires.
 2. **In-process `EventEmitter` is coupled to the HTTP worker**: Notifications execute inside the same Node process that handles API traffic, meaning if an instance crashes or restarts mid-2-second delay, the notification is lost, and heavy notification loads compete with API request handling.
-
-**Recommended Production Replacements**:
-- **Shared Distributed Cache**: Replace `node-cache` with **Redis** so all 3 instances read from and invalidate a single shared cache store.
-- **Distributed Message Broker / Queue**: Replace the in-process `EventEmitter` with **RabbitMQ**, **Apache Kafka**, or **BullMQ (Redis-backed)** so notification jobs are persisted, load-balanced across dedicated worker processes, and retried on failure.
-- **Stateless Backend Design**: Keep all Express instances stateless (no local session/cache/job state) so horizontal scaling behind a load balancer is safe and predictable.
